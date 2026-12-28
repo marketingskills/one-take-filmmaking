@@ -1,0 +1,4 @@
+interface:
+  display_name: "One-Take Filmmaking"
+  short_description: "Block actors, camera and story beats in a continuous shot"
+  default_prompt: "Use $one-take-filmmaking to stage my scene as a continuous shot with a floor plan, timed cues and a rehearsal test for the reveal."

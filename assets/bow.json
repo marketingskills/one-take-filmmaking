@@ -1,0 +1,29 @@
+{
+  "title": "The Bow",
+  "room": [10, 6],
+  "fov": 64,
+  "height": 0.9,
+  "marks": {"Light": [4, 4.6], "Wing": [7.6, 4.6]},
+  "actors": ["Lead", "Newcomer"],
+  "keys": [
+    [0,  [1.5, 0.6, 0],   [1.5, 4.6], [7.6, 4.6]],
+    [4,  [4, 0.6, 0],     [4, 4.6],   [7.6, 4.6]],
+    [6,  [4, 1.65, 0],     [4, 4.6],   [7.6, 4.6]],
+    [7,  [4, 1.65, 0],     [4, 4.6],   [7.6, 4.6]],
+    [10, [5.4, 1.65, 14],  [5.6, 4.6], [7.6, 4.6]],
+    [12, [6.45, 1.65, 0],  [6.3, 4.6], [7.25, 4.6]],
+    [13, [6.45, 1.65, 0],  [6.3, 4.6], [7.25, 4.6]],
+    [18, [4.5, 1, 0],     [4, 4.6],   [4.95, 4.6]],
+    [21, [4, 0.4, 0],     [2.8, 5.3], [4, 4.6]],
+    [24, [4, 0.4, 0],     [2.8, 5.3], [4, 4.6]]
+  ],
+  "beats": [
+    [0, "A solo call", "Applause. Track right with the lead to the light. Leave the wing outside the frame.", "The applause seems to belong to her."],
+    [4, "The bow breaks", "Ease in as she bends. At six seconds stop. Her eyes lift right. Let the applause thin.", "She cannot finish. Who is she looking for?"],
+    [7, "Follow the invitation", "She reaches right and walks. Travel with her and pan ahead of the hand. A shoe scuffs in the wing.", "Someone else has been waiting."],
+    [10, "A reluctant partner", "The newcomer takes one short step. Settle into a two-shot. On the clasp, wait for a nod.", "The newcomer agrees to come out."],
+    [13, "Return together", "On the nod, track left and ease back. The lead guides them to the same light. Applause builds.", "We expect a shared bow."],
+    [18, "Yield the light", "The lead releases her grip, steps back left and starts clapping. Recenter on the newcomer.", "She came back to give up her place."],
+    [21, "One bow", "Hold both. The newcomer bows alone as the lead stays upright. Keep the return to standing.", "The applause has changed hands."]
+  ]
+}

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blocking rehearsal</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:clamp(14px,3vw,40px);max-width:1260px;background:#0d171a;color:#ecf0eb;font:16px/1.45 system-ui,sans-serif}
+header,.controls{display:flex;align-items:center;gap:14px}header{justify-content:space-between;margin-bottom:20px}
+h1,h2,p{margin:0}h1{font:normal clamp(30px,5vw,54px) Georgia,serif}h2{font-size:21px;margin:6px 0}
+small,summary{font:600 12px/1.6 system-ui;letter-spacing:1.6px;text-transform:uppercase;color:#9eb8b6}
+.views,.notes{display:grid;grid-template-columns:1fr 1fr;gap:20px}svg{display:block;width:100%;margin:8px 0;background:#17262a;border-radius:6px}
+button,input,summary{cursor:pointer}button{background:#1b3035;padding:10px 16px;border:0;border-radius:5px;color:inherit;text-align:left;font:inherit}
+button:hover{background:#28464a}button[aria-current=true],#play{background:#ffcb84;color:#121d21}#play{width:84px;text-align:center;font-weight:650}
+.controls{margin:16px 0}output{font:16px monospace;white-space:nowrap}input{flex:1;min-width:50px;accent-color:#ffcb84}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 24px}nav button{font-size:14px;padding:8px 12px}
+.notes{padding:18px 0;border-block:1px solid #354548}.notes p{max-width:51ch}#change{font:normal 23px/1.35 Georgia,serif;color:#ffdcad;margin-top:8px}
+footer{color:#a5bab8;font-size:14px;margin:16px 0}details p{margin:8px 0}details div{padding:12px 0;border-bottom:1px solid #354548}
+@media(max-width:720px){.views,.notes{grid-template-columns:1fr;gap:10px}header{margin-bottom:10px}.controls{gap:6px}output{font-size:13px}nav{margin-bottom:12px}nav button{padding:6px 9px}}
+@media print{body,.notes *{color:black!important;background:white}nav,.controls,summary{display:none}details div{break-inside:avoid}}
+</style>
+<header><div><small>One take / Rehearsal</small><h1 id="title"></h1></div><small id="lens"></small></header>
+<div class="views">
+<section><small>01 &nbsp; Floor plan · metres</small><svg id="map" role="img" aria-label="Overhead view of paths and camera angle" viewBox="0 0 640 360"></svg></section>
+<section><small>02 &nbsp; Camera · 16 × 9</small><svg id="frame" role="img" aria-label="Level camera view of standing proxies" viewBox="0 0 640 360" style="overflow:hidden"></svg></section>
+</div>
+<div class="controls"><button id="play">Play</button><input id="seek" type="range" min="0" step="any" value="0" aria-label="Time in seconds"><output id="time"></output></div>
+<nav aria-label="Jump to cue" id="jumps"></nav>
+<section class="notes"><div><small>Direction</small><h2 id="beat"></h2><p id="cue"></p></div><div><small>Intended reading</small><p id="change"></p></div></section>
+<footer>Linear paths · level camera · 1.75 m standing figures. Check actual gestures, obstructions, focus and timing in rehearsal.</footer>
+<details open><summary>Full cue sheet</summary><article id="list"></article></details>
+<script type="application/json" id="plan">__PLAN__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const d=JSON.parse($("plan").textContent), end=d.keys[d.keys.length-1][0];
+const colors=["#ffb87b","#6ce0cc","#d0acf7","#fa91a7","#97caff","#e0e77b"];
+const color=i=>colors[i%colors.length], white="#edf3ee", grid="#304246";
+const [w,h]=d.room, scale=Math.min(554/w,294/h), px=x=>320+(x-w/2)*scale, py=y=>180-(y-h/2)*scale;
+const rad=Math.PI/180, half=d.fov*rad/2, focal=320/Math.tan(half);
+function draw(parent,tag,attributes,text=""){
+  const el=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const [k,v] of Object.entries(attributes))el.setAttribute(k,v);
+  el.textContent=text;parent.append(el);return el;
+}
+function line(p,x1,y1,x2,y2,stroke){draw(p,"line",{x1,y1,x2,y2,stroke})}
+function label(p,x,y,text,fill=white){
+  draw(p,"text",{x,y,fill,"font-size":15,"font-weight":600,"text-anchor":"middle",
+    stroke:"#142225","stroke-width":4,"paint-order":"stroke"},text);
+}
+function pose(t){
+  let i=1;
+  while(i<d.keys.length-1 && t>d.keys[i][0])i++;
+  const a=d.keys[i-1],b=d.keys[i],f=(t-a[0])/(b[0]-a[0]);
+  return a.slice(1).map((v,j)=>v.map((q,k)=>q+f*(b[j+1][k]-q)));
+}
+function overhead(cam,people){
+  const p=$("map");p.replaceChildren();
+  const pitch=Math.max(1,Math.ceil(Math.max(w,h)/25));
+  for(let x=0;x<w;x+=pitch)line(p,px(x),py(0),px(x),py(h),grid);
+  for(let y=0;y<h;y+=pitch)line(p,px(0),py(y),px(w),py(y),grid);
+  draw(p,"rect",{x:px(0),y:py(h),width:w*scale,height:h*scale,fill:"none",stroke:"#688180"});
+  const [x,y,yaw]=cam, a=yaw*rad, length=Math.hypot(w,h)*scale*2;
+  const ray=b=>[px(x)+length*Math.sin(b),py(y)-length*Math.cos(b)];
+  draw(p,"polygon",{points:[[px(x),py(y)],ray(a-half),ray(a+half)].join(" "),fill:white,opacity:.09});
+  line(p,px(x),py(y),...ray(a),"#84999b");
+  for(const [name,[mx,my]] of Object.entries(d.marks)){
+    draw(p,"circle",{cx:px(mx),cy:py(my),r:15,fill:"none",stroke:"#a1b6bb"});
+    label(p,px(mx),py(my)-18,name,"#a1b6bb");
+  }
+  [cam,...people].forEach(([x,y],i)=>{
+    const fill=i?color(i-1):white;
+    const points=d.keys.map(k=>[px(k[i+1][0]),py(k[i+1][1])]).join(" ");
+    draw(p,"polyline",{points,stroke:fill,"stroke-dasharray":"4 6","stroke-width":2,opacity:.6,fill:"none"});
+    draw(p,"circle",{cx:px(x),cy:py(y),r:10,fill,stroke:"#112023","stroke-width":2});
+    label(p,px(x),py(y)+(i?29:23),i?d.actors[i-1]:"CAM",fill);
+  });
+  label(p,px(0),py(0)+22,"0,0","#9eb8b6");label(p,px(w),py(h)-10,w+" × "+h,"#9eb8b6");
+}
+function camera([x,y,yaw],people){
+  const p=$("frame");p.replaceChildren();
+  draw(p,"rect",{x:0,y:180,width:640,height:180,fill:"#203439"});
+  for(let i=1;i<=12;i++)line(p,0,180+focal*d.height/i,640,180+focal*d.height/i,grid);
+  const c=Math.cos(yaw*rad),s=Math.sin(yaw*rad);
+  const cast=people.map(([u,v],i)=>({i,z:(u-x)*s+(v-y)*c,side:(u-x)*c-(v-y)*s}));
+  for(const {i,z,side} of cast.sort((a,b)=>b.z-a.z)){
+    if(z<=0.01)continue;
+    const k=focal/z,cx=320+k*side,top=180+k*(d.height-1.75);
+    if(cx+.24*k<0||cx-.24*k>640)continue;
+    const g=draw(p,"g",{transform:"translate("+cx+" "+top+") scale("+k+")",fill:color(i),stroke:"#122123","stroke-width":.012});
+    draw(g,"circle",{cx:0,cy:.13,r:.13});
+    draw(g,"path",{d:"M-.12 .26 Q-.24 .27 -.24 .4 L-.23 1 H-.17 L-.13 .62 L-.16 1.75 H-.04 L0 1.04 L.04 1.75 H.16 L.13 .62 L.17 1 H.23 L.24 .4 Q.24 .27 .12 .26Z"});
+    if(cx>=0&&cx<=640)label(p,cx,Math.min(344,Math.max(22,top+.51*k)),d.actors[i]);
+  }
+}
+let running=false,started=0,raf;
+function show(t){
+  const [cam,...cast]=pose(t);overhead(cam,cast);camera(cam,cast);
+  $("time").textContent=t.toFixed(2)+" / "+end+" s";$("seek").value=t;
+  let index=0;
+  while(index+1<d.beats.length && d.beats[index+1][0]<=t)index++;
+  const [,title,cue,change]=d.beats[index];
+  $("beat").textContent=title;$("cue").textContent=cue;$("change").textContent=change;
+  Array.from($("jumps").children).forEach((el,i)=>el.setAttribute("aria-current",String(i===index)));
+}
+function stop(){running=false;cancelAnimationFrame(raf);$("play").textContent="Play"}
+function tick(){
+  const t=Math.min(end,(performance.now()-started)/1000);
+  show(t);if(t>=end)stop();else raf=requestAnimationFrame(tick);
+}
+$("play").onclick=()=>{
+  if(running){stop();return}
+  let t=Number($("seek").value);if(t>=end)t=0;
+  started=performance.now()-1000*t;running=true;$("play").textContent="Pause";tick();
+};
+$("seek").max=end;$("seek").oninput=e=>{stop();show(Number(e.target.value))};
+$("title").textContent=document.title=d.title;$("lens").textContent=d.fov+"° HFOV · "+d.height+" m";
+d.beats.forEach(([t,title,cue,change],i)=>{
+  const b=document.createElement("button");b.textContent=t+"s";b.title=title;
+  b.onclick=()=>{stop();show(t)};$("jumps").append(b);
+  const row=document.createElement("div"),head=document.createElement("strong"),body=document.createElement("p");
+  head.textContent=t+"–"+(d.beats[i+1]?.[0]??end)+" s · "+title;
+  body.textContent=cue+"  →  "+change;row.append(head,body);$("list").append(row);
+});
+show(0);
+</script>
+</html>
